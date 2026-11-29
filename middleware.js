@@ -10,7 +10,8 @@
 //   3. Inside the panel: a page opened directly in a browser tab (Sec-Fetch-Dest: document) is sent to
 //      the panel, which opens the app in its own window. Pages load only inside the panel's frame,
 //      and the Content-Security-Policy frame-ancestors header lets only the panel frame them.
-// Without PANEL_URL the gate is off, so the app works as before. See CPanel docs/SSO.md.
+// Without PANEL_URL (here also BUDGET_PANEL_URL, the name Bütçe already uses) the gate is off,
+// so the app works as before. See CPanel docs/SSO.md.
 
 // ---- This app -------------------------------------------------------------------------------
 // Paths that never need a session (PWA files the browser fetches without cookies, cron endpoints
@@ -76,7 +77,7 @@ function blocked(body, status, type, panel, extra = {}) {
 
 /** Decide what happens to a request. Exported for tests. */
 export async function decide(request, env = process.env, keys) {
-  const panel = (env.PANEL_URL ?? '').replace(/\/$/, '');
+  const panel = (env.PANEL_URL || env.BUDGET_PANEL_URL || '').replace(/\/$/, '');
   if (!panel) return { pass: true };
   const url = new URL(request.url);
   const parent = new URL(panel).hostname.replace(/^[^.]+\./, ''); // muratcalti.com
@@ -105,7 +106,7 @@ export async function decide(request, env = process.env, keys) {
 }
 
 export default async function middleware(request) {
-  const panel = (process.env.PANEL_URL ?? '').replace(/\/$/, '');
+  const panel = (process.env.PANEL_URL || process.env.BUDGET_PANEL_URL || '').replace(/\/$/, '');
   const d = await decide(request);
   if (d.pass) return next();
   if (d.to) return blocked(null, 302, 'text/plain', panel, { location: d.to });
